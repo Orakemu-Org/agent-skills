@@ -1,0 +1,1785 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Starter for the interactive-prototype skill. Copy it, then replace every
+      REPLACE note. It is one hand-edited file: no build, no dependencies.
+      It draws a phone (mobile app) or a browser window (web UI): set CONFIG.FRAME.
+      How to add a group, a variant, a scenario or a section: references/starter.md.
+    -->
+    <title>REPLACE feature name: prototype</title>
+    <link rel="icon" href="data:," />
+    <!-- REPLACE: the project's fonts. Google Fonts is the only network load allowed, for example:
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    -->
+    <style>
+      :root {
+        /* REPLACE with the project's own tokens (CSS variables, a Tailwind theme,
+           DTCG JSON, a theme file). Copy the values you use, each with a comment
+           naming its source token. These neutral values are placeholders. */
+        --brand-strong: #1f3a5f;
+        --brand-accent: #3b6fd8;
+        --brand-muted: #c9d8f5;
+        --brand-subtle: #eef3fc;
+        --surface: #ffffff;
+        --surface-muted: #f4f5f7;
+        --surface-sunken: #e1e4e9;
+        --text: #1d2430;
+        --text-muted: #4a5363;
+        --ok: #2e7d32;
+        --warn: #8a5200;
+        --bad: #c62828;
+        --page: #e9ebef; /* the page around the builder, not the app */
+        --display: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+          sans-serif;
+        --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+
+      /* Page: controls on the left, frames on the right, notes below. */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font-family: var(--sans);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      .builder {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        gap: 28px;
+        max-width: 1560px;
+        margin: 0 auto;
+        padding: 32px 24px;
+        align-items: start;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+      .config-error {
+        margin: 24px;
+        padding: 16px;
+        border-radius: 12px;
+        background: #fff;
+        color: var(--bad);
+        font-weight: 600;
+      }
+
+      /* Controls panel */
+      /* The panel scrolls on its own and the frames stay in view, so a control
+         far down the panel still shows its effect without scrolling back up. */
+      .panel {
+        position: sticky;
+        top: 16px;
+        max-height: calc(100vh - 32px);
+        overflow-y: auto;
+        background: var(--surface);
+        border-radius: 22px;
+        padding: 22px;
+      }
+      .panel h1 {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 30px;
+        margin: 0 0 6px;
+      }
+      .intro {
+        color: var(--text-muted);
+        font-size: 14px;
+        line-height: 1.5;
+        margin: 0 0 14px;
+      }
+      .group {
+        border-top: 1px solid var(--surface-sunken);
+        padding: 12px 0;
+      }
+      .group-title {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: var(--brand-strong);
+        margin: 0;
+      }
+      .group > summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 12px;
+        min-height: 44px;
+        list-style: none;
+        cursor: pointer;
+      }
+      .group > summary::-webkit-details-marker {
+        display: none;
+      }
+      .selection {
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .opt {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        min-height: 44px;
+        padding: 7px 8px;
+        border-radius: 12px;
+        margin-top: 4px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .opt.on {
+        background: var(--brand-subtle);
+      }
+      .opt small {
+        display: block;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .chip {
+        min-height: 44px;
+        border: 0;
+        background: var(--surface-muted);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 13px;
+      }
+      .chip[aria-pressed="true"] {
+        background: var(--brand-muted);
+        font-weight: 600;
+      }
+      .range {
+        display: block;
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-top: 10px;
+      }
+      .range-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .range-label output {
+        font-weight: 600;
+        color: var(--text);
+      }
+      .range input {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        margin: 0;
+        accent-color: var(--brand-accent);
+      }
+      /* Threshold ticks sit under the track; their names go in .tick-legend, so labels never collide. */
+      .ticks {
+        position: relative;
+        height: 8px;
+        margin: -10px 8px 4px;
+      }
+      .ticks span {
+        position: absolute;
+        top: 0;
+        width: 2px;
+        height: 8px;
+        margin-left: -1px;
+        border-radius: 1px;
+        background: var(--text-muted);
+      }
+      .tick-legend {
+        margin: 0 0 6px;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+      .state-line {
+        margin: 8px 0 4px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .order-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        padding: 4px 0;
+      }
+      .order-row span {
+        flex: 1;
+      }
+      .order-row button {
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--surface-muted);
+      }
+      .copy {
+        width: 100%;
+        min-height: 44px;
+        margin-top: 12px;
+        border: 0;
+        border-radius: 12px;
+        padding: 10px;
+        background: var(--brand-strong);
+        color: #fff;
+        font-weight: 600;
+      }
+      .copy-output {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+        margin: 8px 0 0;
+      }
+      .copy-output:empty {
+        display: none;
+      }
+
+      /* Stage: one frame, or one frame per variant in the side-by-side view. */
+      /* Compared phones stay on one row and scroll sideways when they do not fit. */
+      .stage {
+        position: sticky;
+        top: 16px;
+        display: flex;
+        gap: 28px;
+        overflow-x: auto;
+        padding-bottom: 40px;
+      }
+      /* Browser frames are wide: they stack, each scaled down to the stage's
+         width (fitFrames), and the page scrolls past them. */
+      .stage[data-kind="browser"] {
+        position: static;
+        flex-direction: column;
+        align-items: center;
+        overflow-x: visible;
+      }
+      .stage[data-kind="browser"] .device {
+        margin: 0;
+      }
+      .device {
+        flex: none;
+        margin: 0;
+      }
+      .device:first-child {
+        margin-left: auto;
+      }
+      .device:last-child {
+        margin-right: auto;
+      }
+      .device figcaption {
+        margin-bottom: 10px;
+        text-align: center;
+      }
+      .pick {
+        min-height: 44px;
+        border: 0;
+        border-radius: 999px;
+        padding: 6px 14px;
+        background: var(--surface);
+        font-size: 13px;
+      }
+      .pick[aria-pressed="true"] {
+        background: var(--brand-strong);
+        color: #fff;
+        font-weight: 600;
+      }
+      .frame.phone {
+        width: 350px;
+        max-width: 100%;
+        height: 740px;
+        border-radius: 46px;
+        background: #121212;
+        padding: 10px;
+        box-shadow: 0 30px 60px -30px rgba(20, 20, 40, 0.45);
+      }
+      .phone .screen {
+        border-radius: 37px;
+        background: linear-gradient(
+          var(--brand-subtle) 0 300px,
+          var(--surface) 420px
+        );
+      }
+      /* A browser window. Its width is the chosen viewport, set inline. */
+      .frame.browser {
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--surface);
+        box-shadow:
+          0 0 0 1px rgba(20, 20, 40, 0.12),
+          0 30px 60px -30px rgba(20, 20, 40, 0.45);
+      }
+      .browser-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 40px;
+        padding: 0 14px;
+        background: var(--surface-muted);
+        border-bottom: 1px solid var(--surface-sunken);
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .browser-bar .dots {
+        display: flex;
+        gap: 6px;
+      }
+      .browser-bar .dots i {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--surface-sunken);
+      }
+      .browser-bar .url {
+        flex: 1;
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 4px 12px;
+        border-radius: 8px;
+        background: var(--surface);
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .browser .screen {
+        background: var(--surface-muted);
+      }
+      /* The screen is a size container: write responsive app styles as
+         @container screen (max-width: …), because media queries follow the
+         page's width, not the frame's. */
+      .screen {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        container: screen / inline-size;
+      }
+      .scroll {
+        position: absolute;
+        inset: 0;
+        overflow-y: auto;
+      }
+      .phone .scroll {
+        padding: 0 14px 96px;
+        scrollbar-width: none;
+      }
+      .status {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 12px 8px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .hello {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 6px 4px 14px;
+        font-size: 13px;
+      }
+      .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: #ffeacc;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      .tabbar {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 14px;
+        display: flex;
+        justify-content: space-around;
+        background: rgba(250, 249, 247, 0.96);
+        border: 1px solid var(--surface-sunken);
+        border-radius: 999px;
+        padding: 6px;
+        font-size: 10px;
+        color: var(--text-muted);
+      }
+      .tabbar span {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+      .tabbar span.on {
+        background: var(--surface-sunken);
+        font-weight: 700;
+      }
+      .tabbar i {
+        width: 12px;
+        height: 12px;
+        border-radius: 4px;
+        background: currentColor;
+        opacity: 0.55;
+      }
+
+      /* Sheet: opens inside the frame it was triggered from: a bottom sheet in a phone, a dialog in a browser. */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s;
+      }
+      .overlay.open {
+        visibility: visible;
+        opacity: 1;
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--surface);
+        border-radius: 26px 26px 0 0;
+        padding: 18px 18px 28px;
+        max-height: 92%;
+        overflow-y: auto;
+        transform: translateY(100%);
+        transition: transform 0.25s;
+      }
+      .overlay.open .sheet {
+        transform: none;
+      }
+      /* In a browser frame the same sheet is a centred dialog. */
+      .browser .sheet {
+        top: 50%;
+        bottom: auto;
+        left: 50%;
+        right: auto;
+        width: min(480px, calc(100% - 32px));
+        max-height: calc(100% - 48px);
+        border-radius: 16px;
+        padding: 22px;
+        transform: translate(-50%, -46%);
+        opacity: 0;
+        transition:
+          transform 0.2s,
+          opacity 0.2s;
+      }
+      .browser .overlay.open .sheet {
+        transform: translate(-50%, -50%);
+        opacity: 1;
+      }
+      .browser .btn {
+        width: auto;
+        margin-right: 8px;
+        border-radius: 10px;
+      }
+      .sheet h2 {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 22px;
+        margin: 0 0 10px;
+      }
+      .sheet p {
+        margin: 0 0 8px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+      .btn {
+        width: 100%;
+        min-height: 44px;
+        margin-top: 8px;
+        border: 0;
+        border-radius: 999px;
+        padding: 11px 16px;
+        font-weight: 600;
+        background: var(--surface-muted);
+      }
+      .btn.primary {
+        background: var(--brand-strong);
+        color: #fff;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .overlay,
+        .sheet {
+          transition: none;
+        }
+      }
+
+      /* App UI inside the frame. REPLACE these example styles with the feature's own. */
+      .card {
+        background: var(--surface);
+        border-radius: 22px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 1px 0 var(--surface-sunken);
+      }
+      .card.hero {
+        background: var(--brand-strong);
+        color: #fff;
+      }
+      .cap {
+        font-size: 13px;
+        opacity: 0.85;
+      }
+      .amount {
+        font-family: var(--display);
+        font-size: 38px;
+        line-height: 1.2;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: 999px;
+        padding: 3px 10px;
+        background: #fff;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .badge.ok {
+        color: var(--ok);
+      }
+      .badge.warn {
+        color: var(--warn);
+      }
+      .badge.bad {
+        color: var(--bad);
+      }
+      .bar {
+        height: 10px;
+        border-radius: 999px;
+        margin-top: 12px;
+        background: rgba(255, 255, 255, 0.25);
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #fff;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        border: 0;
+        border-top: 1px solid var(--surface-sunken);
+        padding: 10px 2px;
+        background: none;
+        text-align: left;
+        font-size: 15px;
+      }
+      .row:first-child {
+        border-top: 0;
+      }
+      .tiles {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        margin-bottom: 14px;
+        scrollbar-width: none;
+      }
+      .tile {
+        flex: 0 0 132px;
+        min-height: 96px;
+        border: 0;
+        border-radius: 18px;
+        padding: 12px;
+        background: var(--surface);
+        box-shadow: 0 1px 0 var(--surface-sunken);
+        text-align: left;
+        font-size: 14px;
+      }
+      .tile b,
+      .row b {
+        display: block;
+        font-weight: 600;
+      }
+      .context {
+        border: 2px dashed var(--surface-sunken);
+        box-shadow: none;
+        color: var(--text-muted);
+        font-size: 13px;
+        text-align: center;
+      }
+      /* Web example: a top bar and a content column. */
+      .topnav {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 12px 24px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--surface-sunken);
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .topnav b {
+        margin-right: auto;
+        color: var(--text);
+      }
+      .topnav .on {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .page-body {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 28px 24px 48px;
+      }
+      .page-body h1 {
+        font-family: var(--display);
+        font-size: 28px;
+        margin: 0 0 18px;
+      }
+      @container screen (max-width: 640px) {
+        .topnav span {
+          display: none;
+        }
+        .page-body {
+          padding: 20px 14px 40px;
+        }
+      }
+
+      /* Notes below the builder: parked ideas and anything else that is not
+         the app. Each is a <details>, closed by default, so the builder keeps
+         the room until someone opens one. */
+      .notes {
+        max-width: 1560px;
+        margin: 0 auto 60px;
+        padding: 0 24px;
+      }
+      .note-section {
+        border: 2px dashed var(--surface-sunken);
+        border-radius: 22px;
+        margin-bottom: 14px;
+      }
+      .note-section > summary {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 52px;
+        padding: 6px 22px;
+        list-style: none;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .note-section > summary::-webkit-details-marker {
+        display: none;
+      }
+      .note-section > summary::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(-45deg);
+        transition: transform 0.15s;
+      }
+      .note-section[open] > summary::before {
+        transform: rotate(45deg);
+      }
+      .note-section > summary small {
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+      .note-body {
+        padding: 0 22px 22px;
+      }
+      .flag {
+        display: inline-block;
+        background: var(--brand-strong);
+        color: #fff;
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .note-section > summary::before,
+        .browser .sheet {
+          transition: none;
+        }
+      }
+
+      @media (max-width: 820px) {
+        .builder {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 16px;
+          gap: 16px;
+        }
+        /* One column: the page scrolls as a whole again. */
+        .panel {
+          position: static;
+          max-height: none;
+          overflow-y: visible;
+          padding: 16px;
+        }
+        .stage {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <p
+      id="prototype-status"
+      role="status"
+      aria-live="polite"
+      class="visually-hidden"
+    ></p>
+    <main class="builder">
+      <aside
+        class="panel"
+        id="controls"
+        aria-label="Prototype controls"
+      ></aside>
+      <div class="stage" id="stage"></div>
+    </main>
+
+    <!-- Notes: optional. One closed <details class="note-section"> per note;
+         never add the open attribute. Delete the whole section when empty. -->
+    <section class="notes" aria-label="Notes">
+      <details class="note-section">
+        <summary>
+          <span class="flag">Not in this version</span>
+          <span>REPLACE idea for later</span>
+        </summary>
+        <div class="note-body">
+          <p class="intro">
+            Build it from the chosen variants above so the page reads as one
+            product.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <!-- 1. Configuration: plain data. Most edits happen here. -->
+    <script id="prototype-config">
+      const CONFIG = {
+        LABELS: {
+          heading: "REPLACE feature name",
+          // Say here when numbers are mock data, and which parts of the frame are visual context only.
+          intro:
+            "Mock data. Click inside the frame; the navigation is visual context.",
+        },
+
+        // What the screen is drawn in.
+        //   { kind: "phone" }  a mobile app, in a 350 × 740 phone.
+        //   { kind: "browser", url, height, viewports }  a web UI, in a browser
+        //     window. viewports names the widths to try (the first is the
+        //     default); with more than one, the panel offers a Viewport choice.
+        //     Wide windows are scaled down to fit the stage.
+        FRAME: {
+          kind: "phone",
+          // kind: "browser",
+          // url: "app.example.com/REPLACE",
+          // height: 800,
+          // viewports: { desktop: 1280, tablet: 820, mobile: 390 },
+        },
+
+        // How amounts and dates read in the app. REPLACE with the product's.
+        LOCALE: "en-US",
+        CURRENCY: "USD",
+
+        // The world outside the app, simulated by the panel. One slider per
+        // amount, date, count or progress; one toggle per yes/no condition.
+        // Input keys and group keys share one namespace: each is a state field.
+        INPUTS: [
+          {
+            key: "amount",
+            type: "range",
+            label: "REPLACE amount available",
+            unit: "currency", // "currency" (CONFIG.CURRENCY), "percent", or leave out for a plain number
+            min: 0,
+            max: 2000,
+            step: 10,
+            default: 1200,
+            // Values where the screen changes state, so edge cases are easy to
+            // find. The panel reads "Changes at <value> <label>", so phrase the
+            // label to follow the value.
+            thresholds: [
+              { value: 600, label: "tight below" },
+              { value: 200, label: "short below" },
+            ],
+          },
+          {
+            key: "connected",
+            type: "toggle",
+            label: "Account connected",
+            hint: "Off shows the disconnected state",
+            default: true,
+          },
+        ],
+
+        // Presets that set several inputs at once, in chip order. The page
+        // opens on the first one unless DEFAULT_SCENARIO names another.
+        // "custom" is reserved: it is what the panel shows after a manual change.
+        SCENARIOS: {
+          ample: { label: "Comfortable", amount: 1200, connected: true },
+          tight: { label: "Tight", amount: 450, connected: true },
+          short: { label: "Short", amount: 120, connected: true },
+          offline: { label: "Not connected", connected: false },
+        },
+        // DEFAULT_SCENARIO: "tight",
+
+        // One group per open decision. The first option is the default, so
+        // keep the current pick first and number it 1. IDs are unique across
+        // the whole file, because reports and annotations refer to them alone.
+        GROUPS: [
+          {
+            key: "summary",
+            title: "REPLACE Summary",
+            options: [
+              { id: "S1", name: "Headline number", hint: "One big amount" },
+              {
+                id: "S2",
+                name: "Progress bar",
+                hint: "Amount as part of a whole",
+              },
+            ],
+          },
+          {
+            key: "list",
+            title: "REPLACE List",
+            options: [
+              { id: "L1", name: "Rows", hint: "One row per item" },
+              { id: "L2", name: "Tiles", hint: "Cards in a row" },
+              { id: "L0", name: "Hidden", hint: "Section left out" },
+            ],
+          },
+        ],
+
+        // Sections of the screen, in their default order. A section whose key
+        // matches a group draws that group's chosen variant.
+        SECTIONS: {
+          summary: "Summary",
+          list: "List",
+          context: "Rest of the screen",
+        },
+      };
+    </script>
+
+    <!-- 2. State rules: pure functions, no DOM. Shared links pass through normalise(). -->
+    <script id="prototype-state">
+      const CUSTOM = "custom";
+      const RESERVED_KEYS = [
+        "scenario",
+        "order",
+        "compare",
+        "viewport",
+        "__proto__",
+        "constructor",
+        "prototype",
+      ];
+
+      const escapeHtml = (value) =>
+        String(value).replace(
+          /[&<>"']/g,
+          (character) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[character],
+        );
+
+      // The slider reaches every preset and every threshold.
+      function rangeMax(input, config) {
+        return Math.max(
+          input.max,
+          ...(input.thresholds ?? []).map((threshold) => threshold.value),
+          ...Object.values(config.SCENARIOS)
+            .map((preset) => preset[input.key])
+            .filter((value) => typeof value === "number"),
+        );
+      }
+
+      const inputIsValid = (input, value) =>
+        input.type === "toggle"
+          ? typeof value === "boolean"
+          : typeof value === "number" && Number.isFinite(value);
+
+      // Throws on a configuration that would make state ambiguous.
+      function validateConfig(config) {
+        const fail = (message) => {
+          throw new Error(`Prototype configuration: ${message}`);
+        };
+        const seenKeys = new Set();
+        const claimKey = (key, owner) => {
+          if (typeof key !== "string" || !key) fail(`${owner} needs a key`);
+          if (RESERVED_KEYS.includes(key))
+            fail(`"${key}" is a reserved key (${owner})`);
+          if (seenKeys.has(key)) fail(`duplicate key "${key}" (${owner})`);
+          seenKeys.add(key);
+        };
+
+        for (const input of config.INPUTS) {
+          claimKey(input.key, "input");
+          if (input.type !== "range" && input.type !== "toggle")
+            fail(`input "${input.key}" must be a range or a toggle`);
+          if (input.type === "range" && !(input.min < input.max))
+            fail(`input "${input.key}" needs min below max`);
+          if (!inputIsValid(input, input.default))
+            fail(`input "${input.key}" needs a valid default`);
+        }
+
+        const seenIds = new Set();
+        if (!config.GROUPS.length) fail("add at least one group");
+        for (const group of config.GROUPS) {
+          claimKey(group.key, "group");
+          if (!group.options?.length)
+            fail(`group "${group.key}" needs at least one option`);
+          for (const option of group.options) {
+            if (seenIds.has(option.id))
+              fail(`duplicate option ID "${option.id}"`);
+            seenIds.add(option.id);
+          }
+        }
+
+        const scenarioKeys = Object.keys(config.SCENARIOS);
+        if (!scenarioKeys.length) fail("add at least one scenario");
+        if (scenarioKeys.includes(CUSTOM))
+          fail(`"${CUSTOM}" is reserved for manual changes`);
+        for (const [key, preset] of Object.entries(config.SCENARIOS))
+          for (const [name, value] of Object.entries(preset)) {
+            if (name === "label") continue;
+            const input = config.INPUTS.find((entry) => entry.key === name);
+            if (!input) fail(`scenario "${key}" sets unknown input "${name}"`);
+            if (!inputIsValid(input, value))
+              fail(`scenario "${key}" gives "${name}" an invalid value`);
+          }
+
+        if (
+          config.DEFAULT_SCENARIO !== undefined &&
+          !scenarioKeys.includes(config.DEFAULT_SCENARIO)
+        )
+          fail(
+            `DEFAULT_SCENARIO "${config.DEFAULT_SCENARIO}" is not a scenario`,
+          );
+
+        if (!Object.keys(config.SECTIONS).length)
+          fail("add at least one section");
+
+        const frame = config.FRAME ?? { kind: "phone" };
+        if (frame.kind !== "phone" && frame.kind !== "browser")
+          fail('FRAME.kind must be "phone" or "browser"');
+        if (frame.kind === "browser") {
+          const widths = Object.values(frame.viewports ?? {});
+          if (!widths.length)
+            fail("a browser FRAME needs at least one viewport");
+          if (!widths.every((width) => Number.isInteger(width) && width >= 280))
+            fail("every viewport is a width in pixels, at least 280");
+        }
+      }
+
+      // Viewport names of a browser frame, the default first; none for a phone.
+      const viewportKeys = (config) =>
+        config.FRAME?.kind === "browser"
+          ? Object.keys(config.FRAME.viewports)
+          : [];
+
+      // The values a preset names. Inputs it leaves out keep their current value.
+      function presetValues(config, scenario) {
+        const { label, ...values } = config.SCENARIOS[scenario];
+        return values;
+      }
+
+      // The opening state: each input's default, then the default preset on top.
+      function defaultState(config) {
+        const scenario =
+          config.DEFAULT_SCENARIO ?? Object.keys(config.SCENARIOS)[0];
+        const state = { scenario };
+        for (const input of config.INPUTS) state[input.key] = input.default;
+        Object.assign(state, presetValues(config, scenario));
+        for (const group of config.GROUPS)
+          state[group.key] = group.options[0].id;
+        state.order = Object.keys(config.SECTIONS);
+        state.compare = null;
+        state.viewport = viewportKeys(config)[0] ?? null;
+        return state;
+      }
+
+      // Turns anything (a shared link, an API patch) into a valid state.
+      // Only known keys with valid values survive; everything else falls back
+      // to the default, so no outside text can reach the page.
+      function normalise(input, config) {
+        const source =
+          input !== null && typeof input === "object" && !Array.isArray(input)
+            ? input
+            : {};
+        const read = (key) =>
+          Object.hasOwn(source, key) ? source[key] : undefined;
+        const defaults = defaultState(config);
+        const state = {};
+
+        const scenario = read("scenario");
+        state.scenario =
+          scenario === CUSTOM ||
+          (typeof scenario === "string" &&
+            Object.hasOwn(config.SCENARIOS, scenario))
+            ? scenario
+            : defaults.scenario;
+
+        // An input the link leaves out follows the link's preset, so a link
+        // that only names a scenario opens that scenario.
+        const fallback =
+          state.scenario === CUSTOM
+            ? defaults
+            : { ...defaults, ...presetValues(config, state.scenario) };
+        for (const entry of config.INPUTS) {
+          const value = read(entry.key);
+          if (!inputIsValid(entry, value))
+            state[entry.key] = fallback[entry.key];
+          else if (entry.type === "toggle") state[entry.key] = value;
+          else
+            state[entry.key] = Math.min(
+              rangeMax(entry, config),
+              Math.max(entry.min, value),
+            );
+        }
+
+        // A preset label is only honest while its inputs still match.
+        if (state.scenario !== CUSTOM) {
+          const preset = presetValues(config, state.scenario);
+          if (Object.keys(preset).some((key) => state[key] !== preset[key]))
+            state.scenario = CUSTOM;
+        }
+
+        for (const group of config.GROUPS) {
+          const value = read(group.key);
+          state[group.key] = group.options.some((option) => option.id === value)
+            ? value
+            : defaults[group.key];
+        }
+
+        const requested = Array.isArray(read("order")) ? read("order") : [];
+        const known = requested.filter(
+          (key, index) =>
+            typeof key === "string" &&
+            Object.hasOwn(config.SECTIONS, key) &&
+            requested.indexOf(key) === index,
+        );
+        state.order = [
+          ...known,
+          ...defaults.order.filter((key) => !known.includes(key)),
+        ];
+
+        const compare = read("compare");
+        state.compare = config.GROUPS.some((group) => group.key === compare)
+          ? compare
+          : null;
+
+        const viewport = read("viewport");
+        state.viewport = viewportKeys(config).includes(viewport)
+          ? viewport
+          : defaults.viewport;
+
+        return state;
+      }
+
+      const stateHash = (state) =>
+        "#" + encodeURIComponent(JSON.stringify(state));
+
+      function parseHash(hash) {
+        try {
+          return JSON.parse(decodeURIComponent(String(hash).slice(1)));
+        } catch {
+          return {};
+        }
+      }
+    </script>
+
+    <!-- 3. The app: numbers, variants, rendering and wiring. -->
+    <script id="prototype-app">
+      const stage = document.getElementById("stage");
+      const controls = document.getElementById("controls");
+      const FRAME = CONFIG.FRAME ?? { kind: "phone" };
+      const money = new Intl.NumberFormat(CONFIG.LOCALE, {
+        style: "currency",
+        currency: CONFIG.CURRENCY,
+        maximumFractionDigits: 0,
+      });
+
+      try {
+        validateConfig(CONFIG);
+      } catch (error) {
+        document.body.insertAdjacentHTML(
+          "afterbegin",
+          `<p class="config-error">${escapeHtml(error.message)}</p>`,
+        );
+        throw error;
+      }
+
+      let state = normalise(parseHash(location.hash), CONFIG);
+      let openSheetInfo = null; // { deviceIndex, focusId } while a sheet is open
+      let drawn = [state]; // the state each frame on the stage was drawn with
+
+      // How an input's value reads in the panel.
+      const formatInput = (input, value) =>
+        input.unit === "currency"
+          ? money.format(value)
+          : input.unit === "percent"
+            ? `${value}%`
+            : String(value);
+
+      // Tells screen-reader users what just happened. Call it after commit(),
+      // because every redraw writes the state line here.
+      const announce = (message) => {
+        document.getElementById("prototype-status").textContent = message;
+      };
+
+      // ---- Numbers -------------------------------------------------------
+      // REPLACE: derive every number the screen shows, here and only here, so
+      // all variants and sections agree. Flows change the state, never these.
+      // Keep the limits below in step with the thresholds in CONFIG.INPUTS.
+      function numbers(current) {
+        const status = !current.connected
+          ? { key: "off", label: "Not connected", tone: "warn" }
+          : current.amount < 200
+            ? { key: "short", label: "Short", tone: "bad" }
+            : current.amount < 600
+              ? { key: "tight", label: "Tight", tone: "warn" }
+              : { key: "ample", label: "On track", tone: "ok" };
+        return {
+          amount: current.amount,
+          share: Math.min(1, current.amount / 2000),
+          status,
+          items: [
+            { id: "a", name: "REPLACE item", detail: "REPLACE detail" },
+            { id: "b", name: "REPLACE item", detail: "REPLACE detail" },
+            { id: "c", name: "REPLACE item", detail: "REPLACE detail" },
+          ],
+        };
+      }
+
+      // One line under the scenario controls: the state the inputs produce.
+      const stateLine = (current, n) =>
+        `${money.format(n.amount)} · ${n.status.label}`;
+
+      // ---- Variants ------------------------------------------------------
+      // REPLACE: one render function per option ID, returning HTML for the
+      // frame. It receives the state that frame is drawn with, the numbers,
+      // and the frame's index (for unique IDs in the side-by-side view).
+      // Escape anything that is not a literal. Icons are inline SVG.
+      // Things you can tap are <button data-action="…">, wired in ACTIONS.
+      const STATUS_ICON = {
+        ok: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        warn: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v5M6 9.5v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+        bad: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      };
+      const badge = (status) =>
+        `<span class="badge ${status.tone}">${STATUS_ICON[status.tone]}${escapeHtml(status.label)}</span>`;
+
+      const VARIANTS = {
+        summary: {
+          S1: (current, n) =>
+            `<div class="card hero"><div class="cap">REPLACE title</div><div class="amount">${money.format(n.amount)}</div>${badge(n.status)}</div>`,
+          S2: (current, n) =>
+            `<div class="card hero"><div class="cap">REPLACE title</div><div class="amount">${money.format(n.amount)}</div>${badge(n.status)}<div class="bar"><i style="width:${Math.round(n.share * 100)}%"></i></div></div>`,
+        },
+        list: {
+          L1: (current, n) =>
+            `<div class="card">${n.items
+              .map(
+                (item) =>
+                  `<button class="row" data-action="open-item" data-id="${escapeHtml(item.id)}" data-focus-id="item-${escapeHtml(item.id)}"><b>${escapeHtml(item.name)}</b><span>${escapeHtml(item.detail)}</span></button>`,
+              )
+              .join("")}</div>`,
+          L2: (current, n) =>
+            `<div class="tiles" data-keep-scroll="tiles">${n.items
+              .map(
+                (item) =>
+                  `<button class="tile" data-action="open-item" data-id="${escapeHtml(item.id)}" data-focus-id="item-${escapeHtml(item.id)}"><b>${escapeHtml(item.name)}</b>${escapeHtml(item.detail)}</button>`,
+              )
+              .join("")}</div>`,
+          L0: () => "",
+        },
+      };
+
+      // Sections that are not a variant group.
+      const STATIC_SECTIONS = {
+        context: () =>
+          '<div class="card context">REPLACE: the rest of the screen as fixed context (from the design file or the code), without controls.</div>',
+      };
+
+      // ---- Actions -------------------------------------------------------
+      // REPLACE: what happens on a tap. Change state through commit(); open a
+      // sheet with openSheet(). An action receives:
+      //   target   the tapped element
+      //   device   the frame it sits in
+      //   current  the state that frame was drawn with. Read choices from it,
+      //            not from `state`, so each compared frame acts as its variant.
+      //   index    the frame's position on the stage
+      //   event    the click or key event
+      //   form     the enclosing [data-enter] wrapper, or null. Read form
+      //            fields from it: a click on Save and Enter in a field
+      //            give different targets but the same form.
+      const ACTIONS = {
+        "open-item": ({ target, device, current }) => {
+          const item = numbers(current).items.find(
+            (entry) => entry.id === target.dataset.id,
+          );
+          openSheet({
+            device,
+            focusId: target.dataset.focusId,
+            title: item.name,
+            body: `<p>${escapeHtml(item.detail)}</p><button class="btn primary" data-action="close-sheet">Close</button>`,
+          });
+        },
+        "close-sheet": () => closeSheet(),
+      };
+
+      // ---- Frame ---------------------------------------------------------
+      function renderSection({ key, current, n, index }) {
+        const variant = VARIANTS[key]?.[current[key]];
+        return variant
+          ? variant(current, n, index)
+          : (STATIC_SECTIONS[key]?.(current, n, index) ?? "");
+      }
+
+      // REPLACE the app's chrome around the sections with the screen's own:
+      // its header and navigation. Delete the branch for the frame you don't use.
+      function renderApp(current, n, index, sections) {
+        if (FRAME.kind === "browser")
+          return `<div class="scroll">
+            <nav class="topnav" aria-hidden="true"><b>REPLACE product</b><span class="on">Overview</span><span>Reports</span><span>Settings</span></nav>
+            <main class="page-body"><h1>REPLACE page title</h1>${sections}</main>
+          </div>`;
+        return `<div class="scroll">
+            <div class="status"><span>9:41</span><span>5G</span></div>
+            <div class="hello"><div class="avatar">AR</div><div>Good afternoon<br><b>Alex</b></div></div>
+            ${sections}
+          </div>
+          <div class="tabbar" aria-hidden="true">
+            <span class="on"><i></i>Home</span><span><i></i>Activity</span><span><i></i>Plans</span><span><i></i>Profile</span>
+          </div>`;
+      }
+
+      // The device or window around the app: a phone, or a browser window as
+      // wide as the chosen viewport.
+      function renderFrame(current, index) {
+        const n = numbers(current);
+        const sections = current.order
+          .map((key) => renderSection({ key, current, n, index }))
+          .join("");
+        const screen = `<div class="screen">
+          ${renderApp(current, n, index, sections)}
+          <div class="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title-${index}" tabindex="-1"></div></div>
+        </div>`;
+        if (FRAME.kind !== "browser")
+          return `<div class="frame phone">${screen}</div>`;
+        const width = FRAME.viewports[current.viewport];
+        const height = FRAME.height ?? 800;
+        return `<div class="frame browser" data-width="${width}" style="width:${width}px">
+          <div class="browser-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="url">${escapeHtml(FRAME.url ?? "")}</span></div>
+          <div style="height:${height - 40}px">${screen}</div>
+        </div>`;
+      }
+
+      // Browser windows wider than the stage are scaled down to fit it. zoom
+      // keeps clicks, focus and measured boxes consistent with what is drawn.
+      function fitFrames() {
+        if (FRAME.kind !== "browser") return;
+        const room = stage.clientWidth;
+        for (const frame of stage.querySelectorAll(".frame.browser")) {
+          const scale = Math.min(1, room / Number(frame.dataset.width));
+          frame.style.zoom = scale < 1 ? String(scale) : "";
+        }
+      }
+
+      const devicesOnStage = () => [...stage.querySelectorAll(".device")];
+
+      // What keeps its scroll position across a redraw: the screen itself and
+      // anything marked data-keep-scroll="name" (a carousel, a tile row).
+      const scrollers = (device) => [
+        ...device.querySelectorAll(".scroll, [data-keep-scroll]"),
+      ];
+      const scrollKey = (element) => element.dataset.keepScroll ?? "screen";
+
+      // One frame, or every variant of the compared group next to each other.
+      function renderStage() {
+        // Scroll positions and focus survive the redraw.
+        const scrolls = devicesOnStage().map((device) =>
+          Object.fromEntries(
+            scrollers(device).map((element) => [
+              scrollKey(element),
+              [element.scrollLeft, element.scrollTop],
+            ]),
+          ),
+        );
+        const focused = stage.contains(document.activeElement)
+          ? document.activeElement
+          : null;
+        const focusedDevice = devicesOnStage().indexOf(
+          focused?.closest(".device"),
+        );
+        const focusId = focused?.dataset.focusId;
+        const group = CONFIG.GROUPS.find(
+          (entry) => entry.key === state.compare,
+        );
+        stage.dataset.kind = FRAME.kind;
+        const devices = group
+          ? group.options.map((option) => ({
+              current: { ...state, [group.key]: option.id },
+              caption: `<figcaption><button class="pick" data-pick-group="${escapeHtml(group.key)}" data-pick="${escapeHtml(option.id)}" data-focus-id="pick-${escapeHtml(option.id)}" aria-pressed="${state[group.key] === option.id}">${escapeHtml(option.id)} · ${escapeHtml(option.name)}</button></figcaption>`,
+            }))
+          : [{ current: state, caption: "" }];
+        drawn = devices.map(({ current }) => current);
+        stage.innerHTML = devices
+          .map(
+            ({ current, caption }, index) =>
+              `<figure class="device">${caption}${renderFrame(current, index)}</figure>`,
+          )
+          .join("");
+        fitFrames();
+        devicesOnStage().forEach((device, index) => {
+          for (const element of scrollers(device)) {
+            const position = scrolls[index]?.[scrollKey(element)];
+            if (position) [element.scrollLeft, element.scrollTop] = position;
+          }
+        });
+        if (focusId)
+          (devicesOnStage()[focusedDevice] ?? stage)
+            .querySelector(`[data-focus-id="${CSS.escape(focusId)}"]`)
+            ?.focus();
+      }
+
+      // ---- Sheet ---------------------------------------------------------
+      // Opens a sheet in `device`. Calling it again from inside the sheet
+      // replaces the content (the next step of a flow) and keeps the original
+      // opener as the place focus returns to.
+      function openSheet({
+        device,
+        title,
+        body,
+        focusId = openSheetInfo?.focusId,
+      }) {
+        if (openSheetInfo) closeSheet({ restoreFocus: false });
+        const deviceIndex = devicesOnStage().indexOf(device);
+        const overlay = device.querySelector(".overlay");
+        const sheet = overlay.querySelector(".sheet");
+        sheet.innerHTML = `<h2 id="sheet-title-${deviceIndex}">${escapeHtml(title)}</h2>${body}`;
+        overlay.classList.add("open");
+        // Everything except the sheet stops taking focus and clicks.
+        for (const element of [
+          controls,
+          document.querySelector(".notes"),
+          ...devicesOnStage().filter((entry) => entry !== device),
+          device.querySelector(".scroll"),
+          device.querySelector("figcaption"),
+        ])
+          element?.setAttribute("inert", "");
+        openSheetInfo = { deviceIndex, focusId };
+        (
+          sheet.querySelector("button, input, select, textarea") ?? sheet
+        ).focus();
+      }
+
+      // Keeps Tab and Shift+Tab inside the open sheet. Inert only stops focus
+      // landing elsewhere in this page; in Plannotator's frame it could still
+      // leave for the host page, where Escape no longer reaches the sheet.
+      function trapSheetFocus(event) {
+        const sheet =
+          devicesOnStage()[openSheetInfo.deviceIndex]?.querySelector(".sheet");
+        if (!sheet) return;
+        const focusable = [
+          ...sheet.querySelectorAll(
+            'button, summary, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])',
+          ),
+        ].filter(
+          (element) => !element.disabled && element.getClientRects().length,
+        );
+        const first = focusable[0] ?? sheet;
+        const last = focusable.at(-1) ?? sheet;
+        const inside = sheet.contains(document.activeElement);
+        if (event.shiftKey && (!inside || document.activeElement === first)) {
+          event.preventDefault();
+          last.focus();
+        } else if (
+          !event.shiftKey &&
+          (!inside || document.activeElement === last)
+        ) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+
+      function closeSheet({ restoreFocus = true } = {}) {
+        if (!openSheetInfo) return;
+        const { deviceIndex, focusId } = openSheetInfo;
+        openSheetInfo = null;
+        document
+          .querySelectorAll("[inert]")
+          .forEach((element) => element.removeAttribute("inert"));
+        const device = devicesOnStage()[deviceIndex] ?? devicesOnStage()[0];
+        device?.querySelector(".overlay")?.classList.remove("open");
+        if (!restoreFocus) return;
+        // Back to what opened it, or to a control that always exists.
+        const opener =
+          focusId &&
+          device?.querySelector(`[data-focus-id="${CSS.escape(focusId)}"]`);
+        (opener || document.getElementById("copy")).focus();
+      }
+
+      // ---- Controls ------------------------------------------------------
+      // Built once, then updated in place, so a slider keeps its node while it
+      // is dragged and focus, open groups and scroll survive every change.
+      function buildControls() {
+        const scenarioChips = Object.entries(CONFIG.SCENARIOS)
+          .map(
+            ([key, preset]) =>
+              `<button class="chip" data-scenario="${escapeHtml(key)}">${escapeHtml(preset.label)}</button>`,
+          )
+          .join("");
+
+        const inputs = CONFIG.INPUTS.map((input) => {
+          if (input.type === "toggle")
+            return `<label class="opt"><input type="checkbox" data-input="${escapeHtml(input.key)}"><span>${escapeHtml(input.label)}<small>${escapeHtml(input.hint ?? "")}</small></span></label>`;
+          const max = rangeMax(input, CONFIG);
+          const thresholds = (input.thresholds ?? []).filter(
+            (threshold) =>
+              threshold.value > input.min && threshold.value <= max,
+          );
+          const ticks = thresholds
+            .map(
+              (threshold) =>
+                `<span style="left:${((threshold.value - input.min) / (max - input.min)) * 100}%"></span>`,
+            )
+            .join("");
+          const legend = thresholds
+            .map(
+              (threshold) =>
+                `${escapeHtml(formatInput(input, threshold.value))} ${escapeHtml(threshold.label)}`,
+            )
+            .join(" · ");
+          return `<label class="range"><span class="range-label">${escapeHtml(input.label)}<output data-output="${escapeHtml(input.key)}"></output></span><input type="range" data-input="${escapeHtml(input.key)}" min="${input.min}" max="${max}" step="${input.step ?? 1}"></label>
+            <div class="ticks" aria-hidden="true">${ticks}</div>
+            ${legend ? `<p class="tick-legend">Changes at ${legend}</p>` : ""}`;
+        }).join("");
+
+        const groups = CONFIG.GROUPS.map(
+          (group, index) =>
+            `<details class="group" data-group="${escapeHtml(group.key)}" ${index === 0 || group.open ? "open" : ""}>
+              <summary><span class="group-title">${escapeHtml(group.title)}</span><span class="selection"></span></summary>
+              ${group.options
+                .map(
+                  (option) =>
+                    `<label class="opt"><input type="radio" name="${escapeHtml(group.key)}" value="${escapeHtml(option.id)}"><span>${escapeHtml(option.id)} · ${escapeHtml(option.name)}<small>${escapeHtml(option.hint ?? "")}</small></span></label>`,
+                )
+                .join("")}
+              <label class="opt"><input type="checkbox" data-compare="${escapeHtml(group.key)}"><span>Show side by side<small>Every variant of this group in its own frame</small></span></label>
+            </details>`,
+        ).join("");
+
+        const viewports = viewportKeys(CONFIG);
+        const viewportControl =
+          viewports.length > 1
+            ? `<div class="group">
+            <h2 class="group-title">Viewport</h2>
+            <div class="chips">${viewports
+              .map(
+                (key) =>
+                  `<button class="chip" data-viewport="${escapeHtml(key)}">${escapeHtml(key)} · ${FRAME.viewports[key]} px</button>`,
+              )
+              .join("")}</div>
+          </div>`
+            : "";
+
+        controls.innerHTML = `<h1>${escapeHtml(CONFIG.LABELS.heading)}</h1>
+          <p class="intro">${escapeHtml(CONFIG.LABELS.intro)}</p>
+          <div class="group">
+            <h2 class="group-title">Scenario</h2>
+            <div class="chips">${scenarioChips}</div>
+            ${inputs}
+            <p class="state-line" id="state-line"></p>
+          </div>
+          ${viewportControl}
+          ${groups}
+          <div class="group">
+            <h2 class="group-title">Order</h2>
+            <div id="order"></div>
+          </div>
+          <button class="copy" id="copy">Copy my screen as text</button>
+          <pre class="copy-output" id="copy-output"></pre>`;
+
+        document.getElementById("order").innerHTML = Object.entries(
+          CONFIG.SECTIONS,
+        )
+          .map(
+            ([key, label]) =>
+              `<div class="order-row" data-section="${escapeHtml(key)}"><span>${escapeHtml(label)}</span><button data-move="-1" aria-label="Move ${escapeHtml(label)} up">↑</button><button data-move="1" aria-label="Move ${escapeHtml(label)} down">↓</button></div>`,
+          )
+          .join("");
+      }
+
+      function updateControls() {
+        const n = numbers(state);
+        const line = stateLine(state, n);
+        // The chips show which preset is active; say so only after a manual change.
+        const summary = state.scenario === CUSTOM ? `${line} · Custom` : line;
+
+        controls.querySelectorAll("[data-viewport]").forEach((chip) => {
+          chip.setAttribute(
+            "aria-pressed",
+            String(chip.dataset.viewport === state.viewport),
+          );
+        });
+        controls.querySelectorAll("[data-scenario]").forEach((chip) => {
+          chip.setAttribute(
+            "aria-pressed",
+            String(chip.dataset.scenario === state.scenario),
+          );
+        });
+        for (const input of CONFIG.INPUTS) {
+          const element = controls.querySelector(`[data-input="${input.key}"]`);
+          if (input.type === "toggle") element.checked = state[input.key];
+          else {
+            const value = formatInput(input, state[input.key]);
+            element.value = state[input.key];
+            element.setAttribute("aria-valuetext", value);
+            controls.querySelector(`[data-output="${input.key}"]`).textContent =
+              value;
+          }
+        }
+        document.getElementById("state-line").textContent = summary;
+
+        for (const group of CONFIG.GROUPS) {
+          const details = controls.querySelector(`[data-group="${group.key}"]`);
+          const chosen = group.options.find(
+            (option) => option.id === state[group.key],
+          );
+          details.querySelector(".selection").textContent =
+            `${chosen.id} · ${chosen.name}`;
+          details.querySelectorAll('input[type="radio"]').forEach((radio) => {
+            radio.checked = radio.value === chosen.id;
+            radio.closest(".opt").classList.toggle("on", radio.checked);
+          });
+          details.querySelector("[data-compare]").checked =
+            state.compare === group.key;
+        }
+
+        // Reordering moves the existing rows, then gives focus back.
+        const order = document.getElementById("order");
+        const focused = document.activeElement;
+        for (const key of state.order)
+          order.append(order.querySelector(`[data-section="${key}"]`));
+        if (order.contains(focused)) focused.focus();
+
+        announce(summary);
+      }
+
+      // ---- State changes -------------------------------------------------
+      function render() {
+        renderStage();
+        updateControls();
+      }
+
+      // Every change goes through here: merge, validate, redraw everything.
+      // Choosing a preset applies its inputs; any open sheet closes, because
+      // it belonged to the old state. The redraw replaces every element in the
+      // frames, so to move focus afterwards pass { focus, device }: the
+      // data-focus-id to focus and the frame the action came from.
+      function commit(patch, { focus, device } = {}) {
+        const deviceIndex = device ? devicesOnStage().indexOf(device) : -1;
+        const preset =
+          typeof patch.scenario === "string" &&
+          Object.hasOwn(CONFIG.SCENARIOS, patch.scenario)
+            ? presetValues(CONFIG, patch.scenario)
+            : {};
+        state = normalise({ ...state, ...preset, ...patch }, CONFIG);
+        try {
+          history.replaceState(null, "", stateHash(state));
+        } catch {
+          // A sandboxed frame may block history; the copied link still carries the state.
+        }
+        const hadSheet = Boolean(openSheetInfo);
+        render();
+        if (hadSheet) closeSheet();
+        if (focus)
+          (devicesOnStage()[deviceIndex] ?? stage)
+            .querySelector(`[data-focus-id="${CSS.escape(focus)}"]`)
+            ?.focus();
+      }
+
+      function copyScreen() {
+        const n = numbers(state);
+        let link = "";
+        try {
+          const url = new URL(location.href);
+          url.hash = stateHash(state);
+          link = url.href;
+        } catch {
+          link = stateHash(state);
+        }
+        const text = [
+          `Scenario: ${state.scenario === CUSTOM ? "Custom" : CONFIG.SCENARIOS[state.scenario].label} (${stateLine(state, n)})`,
+          ...CONFIG.GROUPS.map((group) => {
+            const option = group.options.find(
+              (entry) => entry.id === state[group.key],
+            );
+            return `${group.title}: ${option.id} · ${option.name}`;
+          }),
+          `Order: ${state.order.map((key) => CONFIG.SECTIONS[key]).join(", ")}`,
+          ...(state.viewport
+            ? [
+                `Viewport: ${state.viewport} (${FRAME.viewports[state.viewport]} px)`,
+              ]
+            : []),
+          `Link: ${link}`,
+        ].join("\n");
+        // A sandboxed frame blocks the clipboard and logs an error for trying,
+        // so ask first. The text under the button is the fallback either way.
+        const clipboardAllowed =
+          document.featurePolicy?.allowsFeature?.("clipboard-write") ?? true;
+        try {
+          if (clipboardAllowed)
+            navigator.clipboard?.writeText(text)?.catch(() => {});
+        } catch {
+          // Blocked: the text below is still selectable.
+        }
+        document.getElementById("copy-output").textContent = text;
+        announce("Copied. The text is also shown under the button.");
+      }
+
+      // ---- Wiring --------------------------------------------------------
+      controls.addEventListener("click", (event) => {
+        const target = event.target.closest("button");
+        if (!target) return;
+        if (target.dataset.scenario)
+          commit({ scenario: target.dataset.scenario });
+        else if (target.dataset.viewport)
+          commit({ viewport: target.dataset.viewport });
+        else if (target.dataset.move) {
+          const key = target.closest("[data-section]").dataset.section;
+          const order = [...state.order];
+          const from = order.indexOf(key);
+          const to = from + Number(target.dataset.move);
+          if (to < 0 || to >= order.length) return;
+          [order[from], order[to]] = [order[to], order[from]];
+          commit({ order });
+        } else if (target.id === "copy") copyScreen();
+      });
+
+      controls.addEventListener("input", (event) => {
+        const target = event.target;
+        if (target.dataset.input) {
+          const input = CONFIG.INPUTS.find(
+            (entry) => entry.key === target.dataset.input,
+          );
+          commit({
+            [input.key]:
+              input.type === "toggle" ? target.checked : Number(target.value),
+          });
+        } else if (target.dataset.compare)
+          commit({ compare: target.checked ? target.dataset.compare : null });
+        else if (target.type === "radio")
+          commit({ [target.name]: target.value });
+      });
+
+      function runAction({ name, target, event }) {
+        const action = ACTIONS[name];
+        if (!action) return;
+        const device = target.closest(".device");
+        const index = devicesOnStage().indexOf(device);
+        action({
+          target,
+          device,
+          index,
+          current: drawn[index] ?? state,
+          event,
+          form: target.closest("[data-enter]"),
+        });
+      }
+
+      stage.addEventListener("click", (event) => {
+        if (event.target.classList.contains("overlay")) return closeSheet();
+        const pick = event.target.closest("[data-pick]");
+        if (pick)
+          return commit({ [pick.dataset.pickGroup]: pick.dataset.pick });
+        const target = event.target.closest("[data-action]");
+        if (target) runAction({ name: target.dataset.action, target, event });
+      });
+
+      // Forms without <form>: a sandboxed frame blocks form submission. Wrap
+      // the fields in an element with data-enter="action" and, when it is not
+      // a sheet, data-escape="action". Enter in a text field and Escape then
+      // run those actions, with the wrapper as their target.
+      stage.addEventListener("keydown", (event) => {
+        const field = event.target.closest(
+          "input:not([type=checkbox]):not([type=radio]):not([type=range])",
+        );
+        const wrapper = field?.closest("[data-enter]");
+        if (event.key !== "Enter" || !wrapper) return;
+        event.preventDefault();
+        runAction({ name: wrapper.dataset.enter, target: wrapper, event });
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Tab" && openSheetInfo) return trapSheetFocus(event);
+        if (event.key !== "Escape") return;
+        const wrapper = event.target.closest?.("[data-escape]");
+        if (wrapper && stage.contains(wrapper))
+          runAction({ name: wrapper.dataset.escape, target: wrapper, event });
+        else if (openSheetInfo) closeSheet();
+      });
+
+      // A pasted or edited link in the same tab.
+      window.addEventListener("hashchange", () => {
+        state = normalise(parseHash(location.hash), CONFIG);
+        const hadSheet = Boolean(openSheetInfo);
+        render();
+        if (hadSheet) closeSheet();
+      });
+
+      // For audits and screenshots: read the state, or set part of it.
+      window.prototype = {
+        getState: () => structuredClone(state),
+        setState: (patch) => commit(patch ?? {}),
+      };
+
+      buildControls();
+      render();
+      // Refit browser windows when the page is resized.
+      try {
+        new ResizeObserver(fitFrames).observe(stage);
+      } catch {
+        window.addEventListener("resize", fitFrames);
+      }
+      // Redraw once fonts are in, for placement that depends on measured text.
+      document.fonts?.ready.then(() => {
+        if (!openSheetInfo) render();
+      });
+    </script>
+  </body>
+</html>

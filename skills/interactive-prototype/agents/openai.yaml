@@ -1,0 +1,5 @@
+interface:
+  display_name: "Interactive Prototype"
+  short_description: "Ideate and combine variants of a component or screen, mobile or web"
+policy:
+  allow_implicit_invocation: false
